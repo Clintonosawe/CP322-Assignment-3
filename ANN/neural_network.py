@@ -353,3 +353,32 @@ for batch in batch_sizes:
 batch_df = pd.DataFrame(batch_summary)
 
 print(batch_df.round(4).to_string(index=False))
+# plot batch size vs training and validation error curves
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+
+for batch, results in batch_results.items():
+
+    axes[0].plot(
+        np.arange(1, len(results["training_errors"]) + 1),
+        np.array(results["training_errors"]) * 100,
+        label=f"Batch = {batch}"
+    )
+
+    axes[1].plot(
+        np.arange(1, len(results["validation_errors"]) + 1),
+        np.array(results["validation_errors"]) * 100,
+        label=f"Batch = {batch}"
+    )
+
+axes[0].set_title("Batch Size vs Training Error")
+axes[1].set_title("Batch Size vs Validation Error")
+
+for ax in axes:
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Classification Error (%)")
+    ax.legend()
+    ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig("part1b_batch_sizes.png", dpi=300)
+plt.show()
