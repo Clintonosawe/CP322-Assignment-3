@@ -227,7 +227,8 @@ plt.grid(alpha=0.3)
 plt.tight_layout()
 
 plt.savefig("part1a_error_curves.png", dpi=300)
-plt.show()
+plt.close()
+print("Part 1(a) graph successfully saved.", flush=True)
 
 # Part 1b: Experiment with different learning rates
 learning_rates = [0.0001, 0.001, 0.01, 0.1, 1.0]
@@ -278,42 +279,61 @@ for lr in learning_rates:
         })
 
 lr_df = pd.DataFrame(lr_summary)
-
 print(lr_df.round(4).to_string(index=False))
 
-
-
-# Learning rate vs training and validation error curves
-fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+# Part 1(b): Learning Rate Error Curves
+fig, axes = plt.subplots(1, 2, figsize=(15, 6))
 
 for lr, results in lr_results.items():
 
+    train_history = np.array(results["training_errors"]) * 100
+    val_history = np.array(results["validation_errors"]) * 100
+
+    epochs = np.arange(1, len(train_history) + 1)
+
+    # Training error curves
     axes[0].plot(
-        np.arange(1, len(results["training_errors"]) + 1),
-        np.array(results["training_errors"]) * 100,
-        label=f"LR = {lr}"
+        epochs,
+        train_history,
+        label=f"LR = {lr}",
+        linewidth=1.5
     )
 
+    # Validation error curves
     axes[1].plot(
-        np.arange(1, len(results["validation_errors"]) + 1),
-        np.array(results["validation_errors"]) * 100,
-        label=f"LR = {lr}"
+        epochs,
+        val_history,
+        label=f"LR = {lr}",
+        linewidth=1.5
     )
 
-axes[0].set_title("Learning Rate vs Training Error")
-axes[1].set_title("Learning Rate vs Validation Error")
+axes[0].set_title("Effect of Learning Rate on Training Error")
+axes[1].set_title("Effect of Learning Rate on Validation Error")
 
 for ax in axes:
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Classification Error (%)")
-    ax.legend()
+    ax.legend(title="Learning Rate")
     ax.grid(alpha=0.3)
+    ax.set_xlim(1, 1000)
+    ax.set_ylim(bottom=0)
+
+fig.suptitle(
+    "ANN Convergence: Learning Rate Comparison",
+    fontsize=16,
+    fontweight="bold"
+)
 
 plt.tight_layout()
 plt.savefig("part1b_learning_rates.png", dpi=300)
-plt.show()
+plt.close(fig)
 
-# Execute mini-batch experiments with different batch sizes
+print("\nLearning rate graphs successfully saved.", flush=True)
+
+# ==================================================
+# Part 1(b): Mini-Batch Size Experiments
+# ==================================================
+
 batch_sizes = [10, 50, 100, 500, 1000]
 
 batch_results = {}
@@ -353,32 +373,55 @@ for batch in batch_sizes:
 batch_df = pd.DataFrame(batch_summary)
 
 print(batch_df.round(4).to_string(index=False))
-# plot batch size vs training and validation error curves
-fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+
+# ==================================================
+# Part 1(b): Mini-Batch Size Error Curves
+# ==================================================
+
+fig, axes = plt.subplots(1, 2, figsize=(15, 6))
 
 for batch, results in batch_results.items():
 
+    train_history = np.array(results["training_errors"]) * 100
+    val_history = np.array(results["validation_errors"]) * 100
+
+    epochs = np.arange(1, len(train_history) + 1)
+
+    # Plot training error
     axes[0].plot(
-        np.arange(1, len(results["training_errors"]) + 1),
-        np.array(results["training_errors"]) * 100,
-        label=f"Batch = {batch}"
+        epochs,
+        train_history,
+        label=f"Batch = {batch}",
+        linewidth=1.5
     )
 
+    # Plot validation error
     axes[1].plot(
-        np.arange(1, len(results["validation_errors"]) + 1),
-        np.array(results["validation_errors"]) * 100,
-        label=f"Batch = {batch}"
+        epochs,
+        val_history,
+        label=f"Batch = {batch}",
+        linewidth=1.5
     )
 
-axes[0].set_title("Batch Size vs Training Error")
-axes[1].set_title("Batch Size vs Validation Error")
+axes[0].set_title("Effect of Batch Size on Training Error")
+axes[1].set_title("Effect of Batch Size on Validation Error")
 
 for ax in axes:
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Classification Error (%)")
-    ax.legend()
+    ax.legend(title="Batch Size")
     ax.grid(alpha=0.3)
+    ax.set_xlim(1, 1000)
+    ax.set_ylim(bottom=0)
 
-plt.tight_layout()
-plt.savefig("part1b_batch_sizes.png", dpi=300)
-plt.show()
+fig.suptitle(
+    "ANN Convergence: Mini-Batch Size Comparison",
+    fontsize=16,
+    fontweight="bold"
+)
+
+fig.tight_layout()
+fig.savefig("part1b_batch_sizes.png", dpi=300)
+plt.close(fig)
+
+print("\nMini-batch size graphs successfully saved.", flush=True)
