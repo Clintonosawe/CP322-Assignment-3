@@ -281,6 +281,8 @@ lr_df = pd.DataFrame(lr_summary)
 
 print(lr_df.round(4).to_string(index=False))
 
+
+
 # Learning rate vs training and validation error curves
 fig, axes = plt.subplots(1, 2, figsize=(15, 5))
 
@@ -310,3 +312,44 @@ for ax in axes:
 plt.tight_layout()
 plt.savefig("part1b_learning_rates.png", dpi=300)
 plt.show()
+
+# Execute mini-batch experiments with different batch sizes
+batch_sizes = [10, 50, 100, 500, 1000]
+
+batch_results = {}
+batch_summary = []
+
+for batch in batch_sizes:
+
+    print(f"\nTraining with batch size = {batch}")
+
+    # Reuse the baseline model
+    if batch == 100:
+        model = baseline_model
+        train_history = train_errors
+        val_history = val_errors
+    else:
+        model, train_history, val_history = train_ann(
+            num_hiddens=(16, 32),
+            learning_rate=0.001,
+            num_epochs=1000,
+            batch_size=batch
+        )
+
+    batch_results[batch] = {
+        "model": model,
+        "training_errors": train_history,
+        "validation_errors": val_history
+    }
+
+    batch_summary.append({
+        "Batch Size": batch,
+        "Training Error (%)": train_history[-1] * 100,
+        "Validation Error (%)": val_history[-1] * 100,
+        "Best Validation Error (%)": min(val_history) * 100,
+        "Best Epoch": np.argmin(val_history) + 1
+    })
+
+batch_df = pd.DataFrame(batch_summary)
+
+print(batch_df.round(4).to_string(index=False))
