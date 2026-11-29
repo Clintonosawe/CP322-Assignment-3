@@ -200,3 +200,84 @@ baseline_results = pd.DataFrame({
 
 print("\nBaseline Neural Network Results:")
 print(baseline_results.round(4).to_string(index=False))
+
+epochs = np.arange(1, len(train_errors) + 1)
+
+plt.figure(figsize=(10, 6))
+
+plt.plot(
+    epochs,
+    np.array(train_errors) * 100,
+    label="Training Error",
+    color="blue"
+)
+
+plt.plot(
+    epochs,
+    np.array(val_errors) * 100,
+    label="Validation Error",
+    color="red"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Classification Error (%)")
+plt.title("ANN Training and Validation Error Curves")
+plt.legend()
+plt.grid(alpha=0.3)
+plt.tight_layout()
+
+plt.savefig("part1a_error_curves.png", dpi=300)
+plt.show()
+
+# Part 1b: Experiment with different learning rates
+learning_rates = [0.0001, 0.001, 0.01, 0.1, 1.0]
+
+lr_results = {}
+lr_summary = []
+
+for lr in learning_rates:
+
+    print(f"\nTraining with learning rate = {lr}")
+
+    try:
+        # Reuse the baseline to avoid duplicate training
+        if lr == 0.001:
+            model = baseline_model
+            train_history = train_errors
+            val_history = val_errors
+        else:
+            model, train_history, val_history = train_ann(
+                num_hiddens=(16, 32),
+                learning_rate=lr,
+                num_epochs=1000,
+                batch_size=100
+            )
+
+        lr_results[lr] = {
+            "model": model,
+            "training_errors": train_history,
+            "validation_errors": val_history
+        }
+
+        lr_summary.append({
+            "Learning Rate": lr,
+            "Training Error (%)": train_history[-1] * 100,
+            "Validation Error (%)": val_history[-1] * 100,
+            "Best Validation Error (%)": min(val_history) * 100,
+            "Best Epoch": np.argmin(val_history) + 1,
+            "Status": "Completed"
+        })
+
+    except (ValueError, FloatingPointError) as error:
+
+        print(f"Training failed: {error}")
+
+        lr_summary.append({
+            "Learning Rate": lr,
+            "Status": "Failed"
+        })
+
+lr_df = pd.DataFrame(lr_summary)
+
+print(lr_df.round(4).to_string(index=False))
+
