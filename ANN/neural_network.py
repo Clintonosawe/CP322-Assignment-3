@@ -281,3 +281,32 @@ lr_df = pd.DataFrame(lr_summary)
 
 print(lr_df.round(4).to_string(index=False))
 
+# Learning rate vs training and validation error curves
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+
+for lr, results in lr_results.items():
+
+    axes[0].plot(
+        np.arange(1, len(results["training_errors"]) + 1),
+        np.array(results["training_errors"]) * 100,
+        label=f"LR = {lr}"
+    )
+
+    axes[1].plot(
+        np.arange(1, len(results["validation_errors"]) + 1),
+        np.array(results["validation_errors"]) * 100,
+        label=f"LR = {lr}"
+    )
+
+axes[0].set_title("Learning Rate vs Training Error")
+axes[1].set_title("Learning Rate vs Validation Error")
+
+for ax in axes:
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Classification Error (%)")
+    ax.legend()
+    ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig("part1b_learning_rates.png", dpi=300)
+plt.show()
