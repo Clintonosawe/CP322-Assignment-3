@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -7,8 +9,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
 
 def load_data():
-    train_df = pd.read_csv("mnist_train.csv")
-    test_df = pd.read_csv("mnist_test.csv")
+
+    base_dir = Path(__file__).resolve().parent
+    train_df = pd.read_csv(base_dir / "mnist_train.csv")
+    test_df = pd.read_csv(base_dir / "mnist_test.csv")
 
     # Keep only digits 0 through 4
     train_df = train_df[train_df["label"].isin(range(5))]
@@ -22,8 +26,8 @@ def load_data():
     y_test = test_df["label"].to_numpy()
 
     # Normalize pixel values from [0, 255] to [0, 1]
-    X_train = X_train.astype(np.float32) / 255.0
-    X_test = X_test.astype(np.float32) / 255.0
+    X_train = X_train.astype(np.float64) / 255.0
+    X_test = X_test.astype(np.float64) / 255.0
 
     # Reserve 10% of training data for validation
     X_train, X_val, y_train, y_val = train_test_split(
@@ -34,7 +38,26 @@ def load_data():
         stratify=y_train
     )
 
+    # Validate input features
+    for name, data in [
+        ("Training", X_train),
+        ("Validation", X_val),
+        ("Testing", X_test)
+    ]:
+        print(f"\n{name} dataset:")
+        print("Shape:", data.shape)
+        print("Data type:", data.dtype)
+        print("Minimum value:", np.min(data))
+        print("Maximum value:", np.max(data))
+        print("Contains NaN:", np.isnan(data).any())
+        print("Contains infinity:", np.isinf(data).any())
+
+        assert np.isfinite(data).all(), "Invalid numerical values"
+        assert np.all((data >= 0) & (data <= 1)), "Invalid pixel range"
+
     return X_train, X_val, X_test, y_train, y_val, y_test
+
+
 
 X_train, X_val, X_test, y_train, y_val, y_test = load_data()
 
@@ -71,6 +94,12 @@ def train_ann(
 
     classes = np.arange(5)
 
+    print("\nStarting neural network training...", flush=True)
+    print(f"Hidden layers: {num_hiddens}")
+    print(f"Learning rate: {learning_rate}")
+    print(f"Batch size: {batch_size}")
+    print(f"Number of epochs: {num_epochs}", flush=True)
+
     for epoch in range(num_epochs):
 
         # Train the neural network for one epoch
@@ -80,9 +109,40 @@ def train_ann(
             classes=classes
         )
 
-        # Generate predictions
-        train_predictions = model.predict(X_train)
-        val_predictions = model.predict(X_val)
+        # Check for invalid weights and biases
+        for parameter in model.coefs_ + model.intercepts_:
+            if not np.isfinite(parameter).all():
+                raise FloatingPointError(
+                    f"Invalid parameters at epoch {epoch + 1}"
+                )
+
+        # Check training loss
+        if not np.isfinite(model.loss_):
+            raise FloatingPointError(
+                f"Invalid loss at epoch {epoch + 1}"
+            )
+
+        # Generate class probabilities
+        train_probs = model.predict_proba(X_train)
+        val_probs = model.predict_proba(X_val)
+
+        # Check prediction probabilities
+        if not (
+            np.isfinite(train_probs).all()
+            and np.isfinite(val_probs).all()
+        ):
+            raise FloatingPointError(
+                f"Invalid predictions at epoch {epoch + 1}"
+            )
+
+        # Convert probabilities into predicted classes
+        train_predictions = model.classes_[
+            np.argmax(train_probs, axis=1)
+        ]
+
+        val_predictions = model.classes_[
+            np.argmax(val_probs, axis=1)
+        ]
 
         # Calculate classification errors
         train_error = 1 - accuracy_score(
@@ -93,16 +153,50 @@ def train_ann(
             y_val, val_predictions
         )
 
-        # Record errors for plotting
+        # Store errors for plotting
         training_errors.append(train_error)
         validation_errors.append(val_error)
 
-        # Display progress every 100 epochs
-        if (epoch + 1) % 100 == 0:
+        # Display training progress
+        if epoch == 0 or (epoch + 1) % 10 == 0:
             print(
                 f"Epoch {epoch + 1}/{num_epochs} | "
+                f"Loss: {model.loss_:.6f} | "
                 f"Training Error: {train_error:.4f} | "
-                f"Validation Error: {val_error:.4f}"
+                f"Validation Error: {val_error:.4f}",
+                    flush=True
             )
 
     return model, training_errors, validation_errors
+
+baseline_model, train_errors, val_errors = train_ann(
+    num_hiddens=(16, 32),
+    learning_rate=0.001,
+    num_epochs=1000,
+    batch_size=100
+)
+
+# Evaluate the baseline neural network
+train_accuracy = baseline_model.score(X_train, y_train)
+val_accuracy = baseline_model.score(X_val, y_val)
+test_accuracy = baseline_model.score(X_test, y_test)
+
+# Summarize classification performance
+baseline_results = pd.DataFrame({
+    "Dataset": ["Training", "Validation", "Testing"],
+
+    "Accuracy (%)": [
+        train_accuracy * 100,
+        val_accuracy * 100,
+        test_accuracy * 100
+    ],
+
+    "Error (%)": [
+        (1 - train_accuracy) * 100,
+        (1 - val_accuracy) * 100,
+        (1 - test_accuracy) * 100
+    ]
+})
+
+print("\nBaseline Neural Network Results:")
+print(baseline_results.round(4).to_string(index=False))
